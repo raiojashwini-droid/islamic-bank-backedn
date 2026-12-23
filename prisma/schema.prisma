@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatementStatus {
+  Verified
+  Pending
+  Expired
+  Revoked
+  Invalid
+}
+
+model Admin {
+  id              Int               @id @default(autoincrement())
+  username        String            @unique @db.VarChar(60)
+  email           String            @unique @db.VarChar(120)
+  fullName        String            @map("full_name") @db.VarChar(120)
+  role            String            @default("Chief Verification Officer") @db.VarChar(80)
+  department      String            @default("Statement Compliance & Audit") @db.VarChar(100)
+  phone           String            @default("") @db.VarChar(40)
+  bio             String            @default("") @db.Text
+  passwordHash    String            @map("password_hash") @db.VarChar(255)
+  tokenVersion    Int               @default(1) @map("token_version")
+  lastLoginAt     DateTime?         @map("last_login_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  statements      BankStatement[]
+  qrVerifications QRVerification[]
+  logs            VerificationLog[]
+
+  @@map("admins")
+}
+
+model Customer {
+  id                  Int             @id @default(autoincrement())
+  customerCode        String          @unique @map("customer_code") @db.VarChar(64)
+  accountName         String          @map("account_name") @db.VarChar(140)
+  fatherName          String          @map("father_name") @db.VarChar(120)
+  motherName          String          @map("mother_name") @db.VarChar(120)
+  spouse              String?         @db.VarChar(120)
+  mobile              String          @db.VarChar(40)
+  address             String          @db.VarChar(255)
+  accountNumberMasked String          @map("account_number_masked") @db.VarChar(64)
+  accountNumberHash   String          @map("account_number_hash") @db.VarChar(128)
+  accountType         String          @map("account_type") @db.VarChar(80)
+  openingDate         DateTime        @map("opening_date") @db.Date
+  lastTransactionDate DateTime        @map("last_transaction_date") @db.Date
+  createdAt           DateTime        @default(now()) @map("created_at")
+  updatedAt           DateTime        @updatedAt @map("updated_at")
+
+  statements          BankStatement[]
+
+  @@index([accountName])
+  @@index([accountNumberHash])
+  @@map("customers")
+}
+
+model BankStatement {
+  id                   Int                 @id @default(autoincrement())
+  statementRefId       String              @unique @map("statement_ref_id") @db.VarChar(64)
+  customerId           Int                 @map("customer_id")
+  createdByAdminId     Int?                @map("created_by_admin_id")
+  accountNumberMasked  String              @map("account_number_masked") @db.VarChar(64)
+  accountNumberHash    String              @map("account_number_hash") @db.VarChar(128)
+  accountName          String              @map("account_name") @db.VarChar(140)
+  openingBalance       Decimal             @map("opening_balance") @db.Decimal(18, 2)
+  closingBalance       Decimal             @map("closing_balance") @db.Decimal(18, 2)
+  generationDate       DateTime            @map("generation_date") @db.Date
+  statementPeriodStart DateTime            @map("statement_period_start") @db.Date
+  statementPeriodEnd   DateTime            @map("statement_period_end") @db.Date
+  statementPeriod      String              @map("statement_period") @db.VarChar(80)
+  currency             String              @default("BDT") @db.VarChar(10)
+  issuedAt             DateTime            @default(now()) @map("issued_at")
+  validUntil           DateTime            @map("valid_until") @db.Date
+  verificationStatus   StatementStatus     @default(Verified) @map("verification_status")
+  isPasswordProtected  Boolean             @default(false) @map("is_password_protected")
+  passwordInstruction  String?             @map("password_instruction") @db.VarChar(255)
+  createdAt            DateTime            @default(now()) @map("created_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  customer             Customer            @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy            Admin?              @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  documents            StatementDocument[]
+  qrVerifications      QRVerification[]
+  logs                 VerificationLog[]
+
+  @@index([generationDate])
+  @@index([validUntil])
+  @@index([verificationStatus])
+  @@index([customerId])
+  @@map("bank_statements")
+}
+
+model StatementDocument {
+  id               Int           @id @default(autoincrement())
+  statementId      Int           @unique @map("statement_id")
+  originalFilename String        @map("original_filename") @db.VarChar(255)
+  storedFilename   String        @unique @map("stored_filename") @db.VarChar(255)
+  storagePath      String        @map("storage_path") @db.VarChar(500)
+  mimeType         String        @map("mime_type") @db.VarChar(80)
+  fileSize         Int           @map("file_size")
+  sha256Hash       String        @map("sha256_hash") @db.VarChar(64)
+  uploadedAt       DateTime      @default(now()) @map("uploaded_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  statement        BankStatement @relation(fields: [statementId], references: [id], onDelete: Cascade)
+
+  @@index([sha256Hash])
+  @@map("statement_documents")
+}
+
+model QRVerification {
+  id               Int               @id @default(autoincrement())
+  statementId      Int               @map("statement_id")
+  createdByAdminId Int?              @map("created_by_admin_id")
+  verificationRef  String            @unique @map("verification_ref") @db.VarChar(80)
+  publicUrl        String            @map("public_url") @db.VarChar(500)
+  status           StatementStatus   @default(Verified)
+  expiresAt        DateTime          @map("expires_at") @db.Date
+  scanCount        Int               @default(0) @map("scan_count")
+  lastVerifiedAt   DateTime?         @map("last_verified_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  statement        BankStatement     @relation(fields: [statementId], references: [id], onDelete: Cascade)
+  createdBy        Admin?            @relation(fields: [createdByAdminId], references: [id], onDelete: SetNull)
+  logs             VerificationLog[]
+
+  @@index([status])
+  @@index([expiresAt])
+  @@index([statementId])
+  @@map("qr_verifications")
+}
+
+model VerificationLog {
+  id               Int             @id @default(autoincrement())
+  statementId      Int?            @map("statement_id")
+  qrVerificationId Int?            @map("qr_verification_id")
+  adminId          Int?            @map("admin_id")
+  actionType       String          @map("action_type") @db.VarChar(60)
+  actorName        String          @map("actor_name") @db.VarChar(120)
+  description      String          @db.VarChar(500)
+  referenceCode    String          @default("") @map("reference_code") @db.VarChar(80)
+  outcome          String?         @db.VarChar(40)
+  ipAddress        String?         @map("ip_address") @db.VarChar(64)
+  userAgent        String?         @map("user_agent") @db.VarChar(255)
+  isRead           Boolean         @default(false) @map("is_read")
+  createdAt        DateTime        @default(now()) @map("created_at")
+
+  statement        BankStatement?  @relation(fields: [statementId], references: [id], onDelete: SetNull)
+  qrVerification   QRVerification? @relation(fields: [qrVerificationId], references: [id], onDelete: SetNull)
+  admin            Admin?          @relation(fields: [adminId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actionType])
+  @@index([referenceCode])
+  @@map("verification_logs")
+}
+
+model SystemSettings {
+  id                Int      @id @default(1)
+  displayName       String   @default("Islami Bank Bangladesh PLC") @map("display_name") @db.VarChar(120)
+  subtitle          String   @default("Bank Statement QR Verification Portal") @db.VarChar(180)
+  logoPath          String   @default("") @map("logo_path") @db.VarChar(255)
+  primaryColor      String   @default("#14532d") @map("primary_color") @db.VarChar(16)
+  defaultExpiryDays Int      @default(90) @map("default_expiry_days")
+  autoExpireEnabled Boolean  @default(true) @map("auto_expire_enabled")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  @@map("system_settings")
+}
