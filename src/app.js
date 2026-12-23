@@ -7,7 +7,53 @@ import { errorHandler } from './middleware/errorMiddleware.js';
 import { apiRateLimiter } from './middleware/rateLimiter.js';
 import apiRouter from './routes/index.js';
 
+// Centralized list of allowed Frontend URLs (add as many frontend URLs here as needed)
+const ALLOWED_FRONTEND_URLS = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'http://localhost:5175',
+  'http://localhost:5176',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:5174',
+  'http://127.0.0.1:5175',
+  'http://127.0.0.1:5176',
+];
+
 const DEV_LOCAL_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1):(517\d|417\d)$/;
+
+function normalizeOrigin(url) {
+  return String(url || '').trim().replace(/\/+$/, '');
+}
+
+/**
+ * Centralized CORS handler allowing all configured frontend URLs.
+ */
+export function createCentralizedCors(allowedUrls = ALLOWED_FRONTEND_URLS) {
+  const allowedSet = new Set(allowedUrls.map(normalizeOrigin).filter(Boolean));
+
+  return cors({
+    origin(origin, callback) {
+      if (!origin) {
+        return callback(null, true);
+      }
+
+      const cleanOrigin = normalizeOrigin(origin);
+      if (allowedSet.has(cleanOrigin)) {
+        return callback(null, true);
+      }
+
+      if (env.NODE_ENV !== 'production' && DEV_LOCAL_ORIGIN_PATTERN.test(cleanOrigin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+    credentials: false,
+    optionsSuccessStatus: 204,
+  });
+}
 
 export function createApp() {
   const app = express();
@@ -18,20 +64,7 @@ export function createApp() {
     })
   );
 
-  app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || env.CORS_ORIGINS.includes(origin)) {
-          return callback(null, true);
-        }
-        if (env.NODE_ENV !== 'production' && DEV_LOCAL_ORIGIN_PATTERN.test(origin)) {
-          return callback(null, true);
-        }
-        return callback(null, false);
-      },
-      credentials: false,
-    })
-  );
+  app.use(createCentralizedCors());
 
   app.use(morgan('dev'));
 

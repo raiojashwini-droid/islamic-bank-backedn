@@ -14,7 +14,6 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   PUBLIC_APP_URL: z.string().url('PUBLIC_APP_URL must be a valid URL').transform((v) => v.replace(/\/$/, '')),
-  CORS_ORIGIN: z.string().min(1).default('http://localhost:5174'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('8h'),
   JWT_REMEMBER_EXPIRES_IN: z.string().min(1).default('7d'),
@@ -50,5 +49,4 @@ export const env = {
   LOGOS_STORAGE_DIR: path.join(BACKEND_ROOT, 'storage', 'logos'),
   TMP_STORAGE_DIR: path.join(BACKEND_ROOT, 'storage', 'tmp'),
   MAX_PDF_BYTES: parsed.data.MAX_PDF_SIZE_MB * 1024 * 1024,
-  CORS_ORIGINS: parsed.data.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean),
 };

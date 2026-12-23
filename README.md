@@ -54,7 +54,6 @@ Copy `.env.example` to `.env` and supply valid values:
 | `PORT` | Backend HTTP port | `5000` |
 | `DATABASE_URL` | Prisma MySQL connection URI (XAMPP MySQL) | `mysql://root:@localhost:3306/islami_bank_qr` |
 | `PUBLIC_APP_URL` | Public frontend base URL used inside generated QR verification URLs (no trailing slash) | `http://localhost:5174` |
-| `CORS_ORIGIN` | Comma-separated allowed CORS origins | `http://localhost:5173,http://localhost:5174` |
 | `JWT_SECRET` | Secret key (>= 32 chars) for signing admin JWTs | *(required 32+ char secret)* |
 | `JWT_EXPIRES_IN` | Standard session lifetime | `8h` |
 | `JWT_REMEMBER_EXPIRES_IN` | Extended session lifetime when Remember Me is enabled | `7d` |
