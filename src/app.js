@@ -17,6 +17,7 @@ const ALLOWED_FRONTEND_URLS = [
   'http://127.0.0.1:5174',
   'http://127.0.0.1:5175',
   'http://127.0.0.1:5176',
+  'https://islamic-bank1.netlify.app'
 ];
 
 const DEV_LOCAL_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1):(517\d|417\d)$/;
