@@ -1,3 +1,5 @@
+import { resolvePublicVerificationUrl } from './crypto.js';
+
 function sanitizePdfText(value) {
   return String(value ?? '')
     .replace(/[\r\n\t]+/g, ' ')
@@ -123,7 +125,7 @@ function drawFieldPair(ops, topY, leftLabel, leftValue, rightLabel, rightValue) 
 export function buildVerifiedStatementPdf({ statement, qr, issuer }) {
   const bankName = issuer?.displayName || 'Islami Bank Bangladesh PLC';
   const verificationRef = qr?.verificationRef || statement.statementRefId;
-  const publicUrl = qr?.publicUrl || '';
+  const publicUrl = resolvePublicVerificationUrl(qr?.publicUrl, statement.statementRefId);
   const customer = statement.customer || {};
 
   const ops = [];

@@ -26,8 +26,47 @@ export function generateStatementRef() {
   return `STMT-${year}-${suffix}`;
 }
 
+export function isLoopbackUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim());
+    const host = parsed.hostname.toLowerCase();
+    return host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]';
+  } catch {
+    return true;
+  }
+}
+
+export function isLocalOrPrivateUrl(rawUrl) {
+  try {
+    const parsed = new URL(String(rawUrl || '').trim());
+    const host = parsed.hostname.toLowerCase();
+    return (
+      isLoopbackUrl(rawUrl) ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host)
+    );
+  } catch {
+    return true;
+  }
+}
+
 export function buildPublicVerificationUrl(referenceId) {
   return `${env.PUBLIC_APP_URL}/verify/${encodeURIComponent(referenceId)}`;
+}
+
+export function resolvePublicVerificationUrl(storedUrl, referenceId) {
+  if (!referenceId) return storedUrl || '';
+  if (!storedUrl) {
+    return buildPublicVerificationUrl(referenceId);
+  }
+  if (!isLocalOrPrivateUrl(env.PUBLIC_APP_URL) && isLocalOrPrivateUrl(storedUrl)) {
+    return buildPublicVerificationUrl(referenceId);
+  }
+  if (!isLoopbackUrl(env.PUBLIC_APP_URL) && isLoopbackUrl(storedUrl)) {
+    return buildPublicVerificationUrl(referenceId);
+  }
+  return storedUrl;
 }
 
 export async function sha256File(filePath) {

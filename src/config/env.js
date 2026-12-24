@@ -35,14 +35,50 @@ const envSchema = z.object({
   DEMO_CLIENT_PASSWORD: z.string().optional(),
 });
 
+const PRODUCTION_PUBLIC_APP_URL = 'https://islamic-bank1.netlify.app';
+
+function isLocalOrPrivateHostUrl(rawUrl) {
+  try {
+    const parsedUrl = new URL(String(rawUrl || '').trim());
+    const host = parsedUrl.hostname.toLowerCase();
+    return (
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      host === '[::1]' ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(host)
+    );
+  } catch {
+    return true;
+  }
+}
+
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   console.error('Invalid backend environment configuration:', parsed.error.flatten().fieldErrors);
   process.exit(1);
 }
 
+const isHostedRuntime =
+  parsed.data.NODE_ENV === 'production' ||
+  Boolean(
+    process.env.RAILWAY_ENVIRONMENT ||
+      process.env.RAILWAY_ENVIRONMENT_NAME ||
+      process.env.RAILWAY_PROJECT_ID ||
+      process.env.RAILWAY_SERVICE_ID ||
+      process.env.RAILWAY_PUBLIC_DOMAIN
+  );
+
+const resolvedPublicAppUrl =
+  isHostedRuntime && isLocalOrPrivateHostUrl(parsed.data.PUBLIC_APP_URL)
+    ? PRODUCTION_PUBLIC_APP_URL
+    : parsed.data.PUBLIC_APP_URL;
+
 export const env = {
   ...parsed.data,
+  PUBLIC_APP_URL: resolvedPublicAppUrl,
   BACKEND_ROOT,
   STORAGE_DIR: path.join(BACKEND_ROOT, 'storage'),
   STATEMENTS_STORAGE_DIR: path.join(BACKEND_ROOT, 'storage', 'statements'),

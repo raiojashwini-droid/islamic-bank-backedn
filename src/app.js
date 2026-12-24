@@ -20,7 +20,8 @@ const ALLOWED_FRONTEND_URLS = [
   'https://islamic-bank1.netlify.app'
 ];
 
-const DEV_LOCAL_ORIGIN_PATTERN = /^http:\/\/(localhost|127\.0\.0\.1):(517\d|417\d)$/;
+const DEV_LOCAL_ORIGIN_PATTERN =
+  /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d{1,3}\.\d{1,3}|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}):(517\d|417\d)$/;
 
 function normalizeOrigin(url) {
   return String(url || '').trim().replace(/\/+$/, '');

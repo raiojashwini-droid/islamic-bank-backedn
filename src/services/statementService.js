@@ -6,6 +6,7 @@ import {
   generateVerificationRef,
   hashAccountNumber,
   maskAccountNumber,
+  resolvePublicVerificationUrl,
   sha256File,
 } from '../utils/crypto.js';
 import { removeFileSafe, verifyPdfMagicBytes } from '../utils/pdfUtils.js';
@@ -83,7 +84,7 @@ export function formatStatementResponse(statement) {
       ? {
           id: latestQr.id,
           verificationRef: latestQr.verificationRef,
-          publicUrl: latestQr.publicUrl,
+          publicUrl: resolvePublicVerificationUrl(latestQr.publicUrl, statement.statementRefId),
           status: computeEffectiveStatus(latestQr.status, latestQr.expiresAt),
           expiresAt: latestQr.expiresAt.toISOString().slice(0, 10),
           scanCount: latestQr.scanCount,

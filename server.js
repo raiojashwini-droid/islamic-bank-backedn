@@ -16,7 +16,12 @@ async function startServer() {
   }
 
   const server = app.listen(env.PORT, () => {
-    logger.info(`Islami Bank QR Verification API running on http://localhost:${env.PORT}`);
+    logger.info(`Islami Bank QR Verification API running on http://localhost:${env.PORT}`, {
+      publicAppUrl: env.PUBLIC_APP_URL,
+    });
+    if (env.NODE_ENV === 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(env.PUBLIC_APP_URL)) {
+      logger.warn('PUBLIC_APP_URL still points to localhost in production; generated QR URLs will fail on mobile devices.');
+    }
   });
 
   const shutdown = async () => {

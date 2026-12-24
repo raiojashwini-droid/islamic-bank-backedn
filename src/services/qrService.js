@@ -1,7 +1,11 @@
 import QRCode from 'qrcode';
 import { prisma } from '../config/prisma.js';
 import { ApiError } from '../utils/apiError.js';
-import { buildPublicVerificationUrl, generateVerificationRef } from '../utils/crypto.js';
+import {
+  buildPublicVerificationUrl,
+  generateVerificationRef,
+  resolvePublicVerificationUrl,
+} from '../utils/crypto.js';
 import { computeEffectiveStatus } from './statementService.js';
 
 async function buildQrMedia(url) {
@@ -24,6 +28,7 @@ async function buildQrMedia(url) {
 
 function formatQrRecord(qr, media = null) {
   const effectiveStatus = computeEffectiveStatus(qr.status, qr.expiresAt);
+  const publicUrl = resolvePublicVerificationUrl(qr.publicUrl, qr.statement?.statementRefId);
   return {
     id: qr.id,
     statementId: qr.statementId,
@@ -31,7 +36,7 @@ function formatQrRecord(qr, media = null) {
     customerName: qr.statement?.accountName || null,
     accountMasked: qr.statement?.accountNumberMasked || null,
     verificationRef: qr.verificationRef,
-    publicUrl: qr.publicUrl,
+    publicUrl,
     status: effectiveStatus,
     expiresAt: qr.expiresAt.toISOString().slice(0, 10),
     scanCount: qr.scanCount,
@@ -101,8 +106,9 @@ export async function getQrById(id) {
   if (!qr) {
     throw new ApiError(404, 'QR verification record not found.');
   }
-  const media = await buildQrMedia(qr.publicUrl);
-  return formatQrRecord(qr, media);
+  const effectiveUrl = resolvePublicVerificationUrl(qr.publicUrl, qr.statement?.statementRefId);
+  const media = await buildQrMedia(effectiveUrl);
+  return formatQrRecord({ ...qr, publicUrl: effectiveUrl }, media);
 }
 
 export async function listQrRecords({ search, status, page, limit }) {
